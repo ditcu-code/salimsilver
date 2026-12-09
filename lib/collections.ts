@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/server"
 import type { Collection, Jewelry } from "./types"
+import { unstable_cache } from "next/cache"
+import { cache } from "react"
 
 export const revalidate = 86400
 
 // --- Data Fetching Functions ---
 
-export async function getAllCollections(): Promise<Collection[]> {
+async function fetchAllCollections(strict: boolean): Promise<Collection[]> {
   const supabase = await createClient()
 
   // 1. Fetch collections
@@ -17,6 +19,7 @@ export async function getAllCollections(): Promise<Collection[]> {
 
   if (error) {
     console.error("Error fetching collections:", error)
+    if (strict) throw error
     return []
   }
 
@@ -27,10 +30,12 @@ export async function getAllCollections(): Promise<Collection[]> {
   let coverImagesMap: Record<string, string> = {}
 
   if (coverImageIds.length > 0) {
-    const { data: images } = await supabase
+    const { data: images, error: imagesError } = await supabase
       .from("jewelry_images")
       .select("id, src")
       .in("id", coverImageIds)
+
+    if (imagesError && strict) throw imagesError
 
     if (images) {
       images.forEach((img: any) => {
@@ -52,17 +57,21 @@ export async function getAllCollections(): Promise<Collection[]> {
     .eq("status", "available")
     .order("created_at", { ascending: false })
 
+  if (jewelryError && strict) throw jewelryError
+
   // Fetch images for jewelry (needed for gallery)
   // We can fetch ALL images for these jewelry items
   let jewelryImagesMap: Record<string, any[]> = {}
 
   if (allJewelry && allJewelry.length > 0) {
     const jewelryIds = allJewelry.map((j) => j.id)
-    const { data: jImages } = await supabase
+    const { data: jImages, error: imageError } = await supabase
       .from("jewelry_images")
       .select("*")
       .in("jewelry_id", jewelryIds)
       .order("display_order")
+
+    if (imageError && strict) throw imageError
 
     if (jImages) {
       jImages.forEach((img: any) => {
@@ -121,7 +130,61 @@ export async function getAllCollections(): Promise<Collection[]> {
   })
 }
 
-export async function getFeaturedCollections(): Promise<Collection[]> {
+const cachedAllCollections = unstable_cache(
+  () => fetchAllCollections(true),
+  ["all-collections"],
+  { revalidate: 3600, tags: ["collections"] }
+)
+export async function getAllCollections(): Promise<Collection[]> {
+  try {
+    return await cachedAllCollections()
+  } catch {
+    return fetchAllCollections(false)
+  }
+}
+
+const cachedCollectionCards = unstable_cache(
+  async (): Promise<Collection[]> => {
+    const supabase = await createClient()
+    const { data: collections, error } = await supabase
+      .from("collections")
+      .select("id, slug, title, description, featured, cover_image_id")
+      .neq("slug", "unassigned")
+      .order("title")
+
+    if (error) throw error
+    const ids = collections
+      .map((collection) => collection.cover_image_id)
+      .filter(Boolean)
+    const { data: images, error: imageError } = ids.length
+      ? await supabase.from("jewelry_images").select("id, src").in("id", ids)
+      : { data: [], error: null }
+    if (imageError) throw imageError
+    const covers = new Map((images || []).map((image) => [image.id, image.src]))
+    return collections.map((collection) => ({
+      id: collection.id,
+      slug: collection.slug,
+      title: collection.title,
+      description: collection.description ?? undefined,
+      featured: collection.featured ?? false,
+      coverImageId: collection.cover_image_id ?? undefined,
+      coverImage: covers.get(collection.cover_image_id) || ""
+    }))
+  },
+  ["collection-cards"],
+  { revalidate: 3600, tags: ["collections"] }
+)
+export async function getCollectionCards(): Promise<Collection[]> {
+  try {
+    return await cachedCollectionCards()
+  } catch {
+    return getAllCollections()
+  }
+}
+
+async function fetchFeaturedCollections(
+  strict: boolean
+): Promise<Collection[]> {
   const supabase = await createClient()
   const { data: collections, error } = await supabase
     .from("collections")
@@ -131,6 +194,7 @@ export async function getFeaturedCollections(): Promise<Collection[]> {
 
   if (error) {
     console.error("Error fetching featured collections:", error)
+    if (strict) throw error
     return []
   }
 
@@ -140,10 +204,12 @@ export async function getFeaturedCollections(): Promise<Collection[]> {
   let coverImagesMap: Record<string, string> = {}
 
   if (coverImageIds.length > 0) {
-    const { data: images } = await supabase
+    const { data: images, error: imagesError } = await supabase
       .from("jewelry_images")
       .select("id, src")
       .in("id", coverImageIds)
+
+    if (imagesError && strict) throw imagesError
 
     if (images) {
       images.forEach((img: any) => {
@@ -163,8 +229,22 @@ export async function getFeaturedCollections(): Promise<Collection[]> {
   }))
 }
 
-export async function getCollection(
-  slug: string
+const cachedFeaturedCollections = unstable_cache(
+  () => fetchFeaturedCollections(true),
+  ["featured-collections"],
+  { revalidate: 3600, tags: ["collections"] }
+)
+export async function getFeaturedCollections(): Promise<Collection[]> {
+  try {
+    return await cachedFeaturedCollections()
+  } catch {
+    return fetchFeaturedCollections(false)
+  }
+}
+
+async function fetchCollection(
+  slug: string,
+  strict: boolean
 ): Promise<Collection | undefined> {
   const supabase = await createClient()
 
@@ -177,6 +257,7 @@ export async function getCollection(
     .single()
 
   if (error || !collection) {
+    if (error && error.code !== "PGRST116" && strict) throw error
     console.error("Error fetching collection:", error)
     return undefined
   }
@@ -184,11 +265,12 @@ export async function getCollection(
   // Fetch cover image
   let coverImage = ""
   if (collection.cover_image_id) {
-    const { data: img } = await supabase
+    const { data: img, error: imageError } = await supabase
       .from("jewelry_images")
       .select("src")
       .eq("id", collection.cover_image_id)
       .single()
+    if (imageError && imageError.code !== "PGRST116" && strict) throw imageError
     if (img) coverImage = img.src
   }
 
@@ -202,16 +284,19 @@ export async function getCollection(
 
   if (jewelryError) {
     console.error("Error fetching jewelry items:", jewelryError)
+    if (strict) throw jewelryError
   }
 
   let mappedJewelry: Jewelry[] = []
 
   if (jewelryItems && jewelryItems.length > 0) {
     const jewelryIds = jewelryItems.map((j: any) => j.id)
-    const { data: jImages } = await supabase
+    const { data: jImages, error: imageError } = await supabase
       .from("jewelry_images")
       .select("*")
       .in("jewelry_id", jewelryIds)
+
+    if (imageError && strict) throw imageError
 
     let jewelryImagesMap: Record<string, any[]> = {}
     if (jImages) {
@@ -267,8 +352,22 @@ export async function getCollection(
   }
 }
 
-export async function getJewelryBySlug(
-  slug: string
+const cachedCollection = unstable_cache(
+  (slug: string) => fetchCollection(slug, true),
+  ["collection-detail"],
+  { revalidate: 3600, tags: ["collections"] }
+)
+export const getCollection = cache(async (slug: string) => {
+  try {
+    return await cachedCollection(slug)
+  } catch {
+    return fetchCollection(slug, false)
+  }
+})
+
+async function fetchJewelryBySlug(
+  slug: string,
+  strict: boolean
 ): Promise<Jewelry | undefined> {
   const supabase = await createClient()
   const { data: item, error } = await supabase
@@ -279,16 +378,19 @@ export async function getJewelryBySlug(
     .single()
 
   if (error || !item) {
+    if (error && error.code !== "PGRST116" && strict) throw error
     console.error("Error fetching jewelry by slug:", error)
     return undefined
   }
 
   // Fetch images
-  const { data: images } = await supabase
+  const { data: images, error: imageError } = await supabase
     .from("jewelry_images")
     .select("*")
     .eq("jewelry_id", item.id)
     .order("display_order")
+
+  if (imageError && strict) throw imageError
 
   const itemImages = (images || []).map((img: any) => ({
     id: img.id,
@@ -319,6 +421,19 @@ export async function getJewelryBySlug(
     createdBy: item.created_by
   }
 }
+
+const cachedJewelry = unstable_cache(
+  (slug: string) => fetchJewelryBySlug(slug, true),
+  ["jewelry-detail"],
+  { revalidate: 3600, tags: ["collections"] }
+)
+export const getJewelryBySlug = cache(async (slug: string) => {
+  try {
+    return await cachedJewelry(slug)
+  } catch {
+    return fetchJewelryBySlug(slug, false)
+  }
+})
 
 export async function getAllCollectionsMetadata(): Promise<
   { slug: string; updated_at: string }[]

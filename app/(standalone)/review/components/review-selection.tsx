@@ -10,12 +10,29 @@ import {
 import { cn } from "@/lib/utils"
 import { motion, useReducedMotion } from "framer-motion"
 import { Star } from "lucide-react"
-import { useEffect, useState, type ComponentType, type SVGProps } from "react"
+import { useSearchParams } from "next/navigation"
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type SVGProps
+} from "react"
 
 export type ReviewPlatform = "getyourguide" | "google" | "tripadvisor"
 
-interface ReviewSelectionProps {
-  initialPlatform: ReviewPlatform | null
+const subscribeToHydration = () => () => {}
+const getClientSnapshot = () => true
+const getServerSnapshot = () => false
+
+function parsePlatform(values: string[]): ReviewPlatform | null {
+  if (values.length !== 1) return null
+  const [platform] = values
+  return platform === "getyourguide" ||
+    platform === "google" ||
+    platform === "tripadvisor"
+    ? platform
+    : null
 }
 
 interface PlatformDetails {
@@ -50,22 +67,36 @@ const platforms = Object.entries(platformDetails) as Array<
   [ReviewPlatform, PlatformDetails]
 >
 
-export function ReviewSelection({ initialPlatform }: ReviewSelectionProps) {
+export function ReviewSelection() {
+  const searchParams = useSearchParams()
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientSnapshot,
+    getServerSnapshot
+  )
+  const query = hydrated ? searchParams.toString() : ""
+  const initialPlatform = hydrated
+    ? parsePlatform(searchParams.getAll("platform"))
+    : null
+
+  return <ReviewSelectionContent key={query} initialPlatform={initialPlatform} />
+}
+
+function ReviewSelectionContent({
+  initialPlatform
+}: {
+  initialPlatform: ReviewPlatform | null
+}) {
   const shouldReduceMotion = useReducedMotion()
-  const [countdown, setCountdown] = useState<number | null>(
-    initialPlatform ? 5 : null
-  )
-  const [autoRedirectEnabled, setAutoRedirectEnabled] = useState(
-    Boolean(initialPlatform)
-  )
+  const [countdown, setCountdown] = useState(5)
+  const [cancelled, setCancelled] = useState(false)
+  const autoRedirectEnabled = Boolean(initialPlatform) && !cancelled
 
   useEffect(() => {
     if (!initialPlatform || !autoRedirectEnabled) return
 
     const countdownTimer = window.setInterval(() => {
-      setCountdown((current) =>
-        current === null ? null : Math.max(current - 1, 0)
-      )
+      setCountdown((current) => Math.max(current - 1, 0))
     }, 1000)
 
     const redirectTimer = window.setTimeout(() => {
@@ -79,12 +110,11 @@ export function ReviewSelection({ initialPlatform }: ReviewSelectionProps) {
   }, [autoRedirectEnabled, initialPlatform])
 
   const cancelAutoRedirect = () => {
-    setAutoRedirectEnabled(false)
-    setCountdown(null)
+    setCancelled(true)
   }
 
   const stopAutoRedirect = () => {
-    setAutoRedirectEnabled(false)
+    setCancelled(true)
   }
 
   const animation = shouldReduceMotion
@@ -186,7 +216,7 @@ export function ReviewSelection({ initialPlatform }: ReviewSelectionProps) {
           })}
         </section>
 
-        {initialPlatform && autoRedirectEnabled && countdown !== null ? (
+        {initialPlatform && autoRedirectEnabled ? (
           <motion.div
             className="space-y-1"
             initial={{ opacity: 0 }}

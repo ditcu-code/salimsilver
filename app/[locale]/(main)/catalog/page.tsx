@@ -1,6 +1,6 @@
-import { getAllCollections, getJewelryBySlug } from "@/lib/collections"
+import { getAllCollections } from "@/lib/collections"
 import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Suspense } from "react"
 export const revalidate = 86400
 
@@ -14,51 +14,11 @@ import {
 
 type Props = {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ jewelry?: string }>
 }
 
-export async function generateMetadata({
-  params,
-  searchParams
-}: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
-  const { jewelry } = await searchParams
   const t = await getTranslations({ locale, namespace: "CatalogPage.Metadata" })
-
-  if (jewelry) {
-    const item = await getJewelryBySlug(jewelry)
-    if (item) {
-      const title = `${item.title}`
-      const description = item.description || t("fallbackDescription")
-      const images =
-        item.images && item.images.length > 0 ? [item.images[0].src] : []
-      const productPath = `/product/${item.slug}`
-      const productUrl = getCanonicalUrl("product", locale, productPath)
-
-      return {
-        title,
-        description,
-        openGraph: {
-          title,
-          description,
-          images,
-          url: productUrl,
-          siteName: "Salim Silver",
-          locale: getSeoOpenGraphLocale("product", locale)
-        },
-        twitter: {
-          card: "summary_large_image",
-          title,
-          description,
-          images
-        },
-        alternates: {
-          canonical: productUrl,
-          languages: getSeoAlternates("product", productPath)
-        }
-      }
-    }
-  }
 
   const canonicalUrl = getCanonicalUrl("product", locale, "/catalog")
 
@@ -87,6 +47,7 @@ export async function generateMetadata({
 
 export default async function CatalogPage({ params }: Props) {
   const { locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("CatalogPage.Metadata")
   const collections = await getAllCollections()
   return (

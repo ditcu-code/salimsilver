@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useMemo } from "react"
 
 import type { Collection } from "@/lib/types"
@@ -16,7 +16,6 @@ interface CatalogPageClientProps {
 export default function CatalogPageClient({
   collections
 }: CatalogPageClientProps) {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -54,12 +53,11 @@ export default function CatalogPageClient({
     }
     const queryString = params.toString()
     const url = queryString ? `${pathname}?${queryString}` : pathname
-    router.replace(url, { scroll: false })
+    window.history.pushState(null, "", url)
   }
 
   return (
     <div className="mx-auto max-w-7xl">
-      <h1 className="sr-only">Jewelry Catalog</h1>
       <CategoryFilters
         categories={categories}
         activeCategory={activeCategory}

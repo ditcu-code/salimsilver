@@ -62,6 +62,19 @@ const formattersSilver: Record<string, Intl.NumberFormat> = {
   })
 }
 
+const jakartaDayFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric"
+})
+const jakartaDateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Jakarta"
+})
+const jakartaHourFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  hour12: false,
+  timeZone: "Asia/Jakarta"
+})
+
 export function MetalPriceChart({
   type,
   color = "#d4af37",
@@ -92,7 +105,7 @@ export function MetalPriceChart({
       arr.push({ date: new Date().toISOString(), price: latestPrice })
     }
     arr.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    return arr.map(item => ({
+    return arr.map((item) => ({
       ...item,
       timestamp: new Date(item.date).getTime()
     }))
@@ -110,21 +123,21 @@ export function MetalPriceChart({
     cutoffDate.setHours(0, 0, 0, 0)
 
     let filtered = data.filter((item) => new Date(item.date) >= cutoffDate)
-    
+
     // For the 6-month view, we uniformly downsample the ENTIRE array (including the last 30 days)
     // to 4 points per day (every 6 hours) so the line density is visually consistent from start to finish.
     if (period === "6m") {
       const downsampled: typeof filtered = []
       let lastBucket = ""
-      
+
       for (const item of filtered) {
         const dateObj = new Date(item.timestamp)
         // Group by local day and 6-hour bucket
-        const datePart = dateObj.toLocaleDateString("en-US", { timeZone: "Asia/Jakarta" })
-        const hour = parseInt(dateObj.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }), 10)
-        
+        const datePart = jakartaDateFormatter.format(dateObj)
+        const hour = parseInt(jakartaHourFormatter.format(dateObj), 10)
+
         const bucket = `${datePart}-Q${Math.floor(hour / 6)}`
-        
+
         if (bucket !== lastBucket) {
           downsampled.push(item)
           lastBucket = bucket
@@ -132,7 +145,7 @@ export function MetalPriceChart({
       }
       filtered = downsampled
     }
-    
+
     return filtered
   }, [data, period])
 
@@ -158,13 +171,8 @@ export function MetalPriceChart({
           const currDate = new Date(date)
 
           // Check for day change in WIB (UTC+7)
-          const options: Intl.DateTimeFormatOptions = {
-            timeZone: "Asia/Jakarta",
-            day: "numeric"
-          }
-
-          const prevDay = prevDate.toLocaleString("en-US", options)
-          const currDay = currDate.toLocaleString("en-US", options)
+          const prevDay = jakartaDayFormatter.format(prevDate)
+          const currDay = jakartaDayFormatter.format(currDate)
 
           return prevDay !== currDay
         }),

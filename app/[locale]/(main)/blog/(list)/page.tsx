@@ -1,14 +1,16 @@
 import { BlogGrid } from "@/components/blocks/blog-grid"
 import { BlogHeaderSection } from "@/components/blocks/blog-header-section"
 import { BlogHero } from "@/components/blocks/blog-hero"
-import { getAllPosts } from "@/lib/blog"
+import { getPostCards } from "@/lib/blog"
 import {
   getCanonicalUrl,
   getSeoAlternates,
   getSeoOpenGraphLocale
 } from "@/lib/seo-indexing"
 import { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
+
+export const revalidate = 3600
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -44,8 +46,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPage({ params }: Props) {
   const { locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("JournalPage")
-  const posts = await getAllPosts(locale, false)
+  const posts = await getPostCards(locale)
   const featuredPost = posts.find((p) => p.featured)
   const remainingPosts = featuredPost
     ? posts.filter((p) => p.id !== featuredPost.id)

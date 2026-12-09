@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 
 import ProductDetail from "@/components/blocks/product-detail"
@@ -10,6 +10,10 @@ import {
   getSeoOpenGraphLocale
 } from "@/lib/seo-indexing"
 export const revalidate = 86400
+
+export function generateStaticParams() {
+  return []
+}
 
 interface Props {
   params: Promise<{
@@ -65,6 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug, locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("ProductPage.Breadcrumbs")
   const product = await getJewelryBySlug(slug)
 

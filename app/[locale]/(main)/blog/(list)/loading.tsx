@@ -1,12 +1,14 @@
-import { BlogHeaderSection } from "@/components/blocks/blog-header-section"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function BlogLoading() {
   return (
     <div className="min-h-screen pt-24 pb-20 md:pt-32">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Page Header */}
-        <BlogHeaderSection />
+        {/* Page Header Skeleton */}
+        <div className="mx-auto max-w-3xl space-y-4 text-center">
+          <Skeleton className="mx-auto mt-8 h-10 w-64 md:mt-4 lg:h-12" />
+          <Skeleton className="mx-auto h-5 w-full max-w-xl" />
+        </div>
 
         {/* Divider */}
         <div className="border-border/40 my-16 border-t" />

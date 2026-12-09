@@ -17,10 +17,19 @@ export const metadata: Metadata = {
     title,
     description,
     url: `${BASE_URL}/gmaps-review`,
+    images: [
+      {
+        url: "/gmaps-review/opengraph-image",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg"
+      }
+    ],
     siteName: "Salim Silver"
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/gmaps-review/opengraph-image"],
     title,
     description
   }

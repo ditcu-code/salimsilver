@@ -15,7 +15,8 @@ const informationalPaths = [
   "/about",
   "/career",
   "/contact",
-  "/store-location"
+  "/store-location",
+  "/kotagede-guide"
 ]
 
 const staticPaths = [

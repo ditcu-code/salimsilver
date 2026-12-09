@@ -1,3 +1,4 @@
+import { getAggregatedMetalHistory } from "@/lib/metal-price-history"
 import { createClient } from "@/lib/supabase/server"
 import { unstable_cache } from "next/cache"
 import { PriceHistoryItem, SilverPriceSummary } from "./types"
@@ -27,7 +28,9 @@ export const getGoldPriceSummary = unstable_cache(
   }
 )
 
-export const getGoldPriceHistory = async (days: number = 30): Promise<PriceHistoryItem[]> => {
+const getLegacyGoldPriceHistory = async (
+  days: number = 30
+): Promise<PriceHistoryItem[]> => {
   const fetcher = unstable_cache(
     async () => {
       const supabase = await createClient()
@@ -39,7 +42,7 @@ export const getGoldPriceHistory = async (days: number = 30): Promise<PriceHisto
 
       let allData: any[] = []
       let lastDate = new Date().toISOString()
-      
+
       while (true) {
         const { data } = await supabase
           .from("gold_prices")
@@ -81,7 +84,7 @@ export const getGoldPriceHistory = async (days: number = 30): Promise<PriceHisto
         } else {
           const [datePart, timePart] = item.updated_at.split("T")
           const hour = parseInt(timePart.split(":")[0], 10)
-          
+
           // Group into four 6-hour buckets per day (00:00-05:59, 06:00-11:59, etc.)
           const bucket = `${datePart}-Q${Math.floor(hour / 6)}`
 
@@ -105,6 +108,20 @@ export const getGoldPriceHistory = async (days: number = 30): Promise<PriceHisto
   )
 
   return fetcher()
+}
+
+export async function getGoldPriceHistory(
+  days = 30
+): Promise<PriceHistoryItem[]> {
+  try {
+    return await getAggregatedMetalHistory("gold", days)
+  } catch (error) {
+    console.error(
+      "[gold-price] history aggregation unavailable, using legacy query:",
+      error
+    )
+    return getLegacyGoldPriceHistory(days)
+  }
 }
 
 export interface DisplayPrices {

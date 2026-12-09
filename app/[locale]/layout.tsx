@@ -1,6 +1,16 @@
 import { NextIntlClientProvider } from "next-intl"
 import { getMessages, setRequestLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
+import RootDocument from "@/components/layout/root-document"
+
+export { metadata, viewport } from "@/components/layout/root-document"
+
+export function generateStaticParams() {
+  // Next 16.1's dev server writes its shared prerender manifest concurrently
+  // when many localized routes are compiled at once. Prerender at build time.
+  if (process.env.NODE_ENV === "development") return []
+  return ["en", "id", "nl"].map((locale) => ({ locale }))
+}
 
 export default async function LocaleLayout({
   children,
@@ -24,8 +34,10 @@ export default async function LocaleLayout({
   const messages = await getMessages()
 
   return (
-    <NextIntlClientProvider messages={messages} locale={locale}>
-      {children}
-    </NextIntlClientProvider>
+    <RootDocument locale={locale}>
+      <NextIntlClientProvider messages={messages} locale={locale}>
+        {children}
+      </NextIntlClientProvider>
+    </RootDocument>
   )
 }

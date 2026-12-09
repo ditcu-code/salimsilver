@@ -4,14 +4,14 @@ import { unstable_cache } from "next/cache"
 
 export const runtime = "nodejs"
 
-// Image generation is expensive, so we cache the raw buffer.
+// Encode the JPEG as a string so Next's JSON-backed cache preserves it.
 const getCachedOgImageBuffer = unstable_cache(
   async (formattedPrice: string, date: string) => {
     const response = await generateOgImage(
       `Harga Emas Hari Ini: ${formattedPrice} per gram`,
       `Update Terbaru ${date}. Cek detail harga emas murni hari ini di Salim Silver.`
     )
-    return response.arrayBuffer()
+    return Buffer.from(await response.arrayBuffer()).toString("base64")
   },
   ["gold-price-og-image"],
   {
@@ -46,7 +46,7 @@ export async function GET() {
 
   const imageBuffer = await getCachedOgImageBuffer(formattedPrice, dateStr)
 
-  return new Response(imageBuffer, {
+  return new Response(Buffer.from(imageBuffer, "base64"), {
     headers: {
       "Content-Type": "image/jpeg",
       // Tell browsers/CDNs to check often (max-age=3600), but serve stale for a day if needed

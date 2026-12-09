@@ -36,6 +36,31 @@ test("targeted platform starts a cancelable countdown", async ({ page }) => {
   await expect(page.getByText(/Redirecting to/)).toHaveCount(0)
 })
 
+test("targeted review links hydrate without React errors", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text())
+  })
+  await page.route("https://**/*", (route) => route.abort())
+  await page.goto("/review?platform=google")
+  await expect(page.getByText(/Redirecting to Google/)).toBeVisible()
+  expect(
+    errors.filter((message) =>
+      /hydration|React error #418|did not match/i.test(message)
+    )
+  ).toEqual([])
+})
+
+test("changing the targeted platform resets a cancelled countdown", async ({ page }) => {
+  await page.clock.install()
+  await page.goto("/review?platform=google")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await page.evaluate(() => window.history.pushState(null, "", "?platform=tripadvisor"))
+  await expect(page.getByText(/Redirecting to TripAdvisor in 5 seconds/)).toBeVisible()
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible()
+})
+
 test("targeted platform automatically navigates after five seconds", async ({
   page
 }) => {
@@ -116,6 +141,22 @@ test("review Open Graph image is available", async ({ request }) => {
   expect(response.status()).toBe(200)
   expect(response.headers()["content-type"]).toContain("image/jpeg")
   expect((await response.body()).length).toBeGreaterThan(0)
+})
+
+test("review pages retain their Open Graph image URLs", async ({ page }) => {
+  for (const path of ["/review", "/gmaps-review"]) {
+    await page.goto(path)
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `https://salimsilver.com${path}/opengraph-image`
+    )
+    await expect(
+      page.locator('meta[property="og:image:width"]')
+    ).toHaveAttribute("content", "1200")
+    await expect(
+      page.locator('meta[property="og:image:height"]')
+    ).toHaveAttribute("content", "630")
+  }
 })
 
 test("dedicated Google review Open Graph image is available", async ({

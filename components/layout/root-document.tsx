@@ -7,8 +7,7 @@ import { BASE_URL } from "@/lib/constants"
 import { getOrganizationSchema, getWebSiteSchema } from "@/lib/structured-data"
 import type { Metadata, Viewport } from "next"
 import { Cormorant_Garamond, Lato } from "next/font/google"
-import { headers } from "next/headers"
-import "./globals.css"
+import "@/app/globals.css"
 
 const lato = Lato({
   weight: ["300", "400", "700"],
@@ -92,14 +91,13 @@ export const viewport: Viewport = {
   ]
 }
 
-export default async function RootLayout({
-  children
+export default function RootDocument({
+  children,
+  locale
 }: {
   children: React.ReactNode
+  locale: string
 }) {
-  const headerList = await headers()
-  const locale = headerList.get("X-Locale") || "en"
-
   return (
     <html
       lang={locale}

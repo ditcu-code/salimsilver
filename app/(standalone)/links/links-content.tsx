@@ -6,13 +6,7 @@ import { TikTok } from "@/components/icons/tiktok"
 import { WhatsApp } from "@/components/icons/whatsapp"
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
-import {
-  Globe,
-  Hammer,
-  Mail,
-  MapPin,
-  ShoppingBag
-} from "lucide-react"
+import { Globe, Hammer, Mail, MapPin, ShoppingBag } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 

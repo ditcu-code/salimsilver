@@ -12,9 +12,15 @@ import {
 import { formatDate } from "@/lib/utils"
 import { Eye } from "lucide-react"
 import { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 import Image from "next/image"
 import { notFound } from "next/navigation"
+
+export const revalidate = 3600
+
+export function generateStaticParams() {
+  return []
+}
 
 function isSameMonth(
   date1?: string | Date | null,
@@ -39,7 +45,10 @@ export async function generateMetadata({
   params
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug, locale } = await params
-  const t = await getTranslations("JournalDetailPage.Metadata")
+  const t = await getTranslations({
+    locale,
+    namespace: "JournalDetailPage.Metadata"
+  })
   const post = await getPostBySlug(slug, locale)
 
   if (!post) {
@@ -77,6 +86,7 @@ export async function generateMetadata({
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug, locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("JournalDetailPage.UI")
   const tb = await getTranslations("JournalDetailPage.Breadcrumbs")
   const post = await getPostBySlug(slug, locale)

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import type { Post } from "./types"
+import { unstable_cache } from "next/cache"
+import { cache } from "react"
 
 /**
  * Dynamically overrides standard fields with localized versions if they exist
@@ -12,7 +14,8 @@ export function localizePost(post: Post, locale?: string): Post {
   const excerpt = post.excerpt_en || post.excerpt
   const content = post.content_en || post.content
   const meta_title = post.meta_title_en || post.meta_title || title
-  const meta_description = post.meta_description_en || post.meta_description || excerpt
+  const meta_description =
+    post.meta_description_en || post.meta_description || excerpt
 
   return {
     ...post,
@@ -58,7 +61,32 @@ export async function getAllPosts(
   return posts.map((post) => localizePost(post, locale))
 }
 
-export async function getPostBySlug(
+const cachedPostCards = unstable_cache(
+  async (locale: string): Promise<Post[]> => {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from("posts")
+      .select(
+        "id, slug, title, excerpt, title_en, excerpt_en, cover_image_url, published, published_at, created_at, updated_at, featured"
+      )
+      .eq("published", true)
+      .order("published_at", { ascending: false })
+    if (error) throw error
+    return (data as Post[]).map((post) => localizePost(post, locale))
+  },
+  ["post-cards"],
+  { revalidate: 3600, tags: ["posts"] }
+)
+
+export async function getPostCards(locale: string): Promise<Post[]> {
+  try {
+    return await cachedPostCards(locale)
+  } catch {
+    return getAllPosts(locale, false)
+  }
+}
+
+async function fetchPostBySlug(
   slug: string,
   locale?: string
 ): Promise<Post | undefined> {
@@ -75,11 +103,28 @@ export async function getPostBySlug(
       "Error fetching post by slug:",
       JSON.stringify(error, null, 2)
     )
+    if (error.code !== "PGRST116") throw error
     return undefined
   }
 
   return localizePost(data as Post, locale)
 }
+
+const cachedPostBySlug = unstable_cache(fetchPostBySlug, ["post-detail"], {
+  revalidate: 3600,
+  tags: ["posts"]
+})
+export const getPostBySlug = cache(async (slug: string, locale?: string) => {
+  try {
+    return await cachedPostBySlug(slug, locale)
+  } catch {
+    try {
+      return await fetchPostBySlug(slug, locale)
+    } catch {
+      return undefined
+    }
+  }
+})
 
 export async function getRecentPosts(
   limitOrLocale?: number | string,

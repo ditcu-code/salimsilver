@@ -5,7 +5,7 @@ import { motion } from "framer-motion"
 import { ArrowLeft } from "lucide-react"
 import { useEffect } from "react"
 
-export default function Error({
+export default function ErrorView({
   error,
   reset
 }: {

@@ -51,9 +51,34 @@ test.describe("Catalog Page", () => {
     await firstProduct.click()
 
     await expect(page).toHaveURL(new RegExp(`${href}$`))
+    await expect(page.locator("main h1")).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       `https://salimsilver.com${href}`
     )
+  })
+
+  test("category changes use browser history without a server navigation", async ({
+    page
+  }) => {
+    const buttons = page.locator(".overflow-x-auto.no-scrollbar button")
+    await expect(buttons.nth(1)).toBeVisible()
+    const navigationRequests: string[] = []
+    page.on("request", (request) => {
+      const url = new URL(request.url())
+      if (
+        url.pathname === "/catalog" &&
+        url.searchParams.has("category") &&
+        url.searchParams.has("_rsc")
+      )
+        navigationRequests.push(request.url())
+    })
+    await buttons.nth(1).click()
+    await expect(page).toHaveURL(/category=/)
+    await expect(buttons.nth(1)).toHaveClass(/bg-primary/)
+    await page.goBack()
+    await expect(page).not.toHaveURL(/category=/)
+    await expect(buttons.first()).toHaveClass(/bg-primary/)
+    expect(navigationRequests).toEqual([])
   })
 })

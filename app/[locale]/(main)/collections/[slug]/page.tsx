@@ -1,11 +1,7 @@
 import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 
-import {
-  getCollection,
-  getFeaturedCollections,
-  getJewelryBySlug
-} from "@/lib/collections"
+import { getCollection, getFeaturedCollections } from "@/lib/collections"
 import {
   getCanonicalUrl,
   getSeoAlternates,
@@ -14,6 +10,10 @@ import {
 import { notFound } from "next/navigation"
 export const revalidate = 86400
 
+export function generateStaticParams() {
+  return []
+}
+
 import { CollectionContent } from "./collection-content"
 
 interface Props {
@@ -21,60 +21,15 @@ interface Props {
     slug: string
     locale: string
   }>
-  searchParams: Promise<{
-    jewelry?: string
-  }>
 }
 
-export async function generateMetadata({
-  params,
-  searchParams
-}: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params
-  const { jewelry } = await searchParams
-  const t = await getTranslations("CollectionDetailPage.Metadata")
+  const t = await getTranslations({
+    locale,
+    namespace: "CollectionDetailPage.Metadata"
+  })
 
-  // 1. Check if specific jewelry is being shared
-  if (jewelry) {
-    const item = await getJewelryBySlug(jewelry)
-    if (item) {
-      const title = `${item.title} Collection`
-      const description =
-        item.description || t("fallbackDescription", { title: item.title })
-      const images =
-        item.images && item.images.length > 0
-          ? [item.images[0].src]
-          : ["/opengraph-image"]
-
-      const productPath = `/product/${item.slug}`
-      const productUrl = getCanonicalUrl("product", locale, productPath)
-
-      return {
-        title,
-        description,
-        alternates: {
-          canonical: productUrl,
-          languages: getSeoAlternates("product", productPath)
-        },
-        openGraph: {
-          title,
-          description,
-          images,
-          url: productUrl,
-          siteName: "Salim Silver",
-          locale: getSeoOpenGraphLocale("product", locale)
-        },
-        twitter: {
-          card: "summary_large_image",
-          title,
-          description,
-          images
-        }
-      }
-    }
-  }
-
-  // 2. Fallback to Collection metadata
   const collection = await getCollection(slug)
   if (collection) {
     const title = `${collection.title} Collection`
@@ -117,9 +72,10 @@ export async function generateMetadata({
   }
 }
 
-export default async function CollectionPage({ params, searchParams }: Props) {
+export default async function CollectionPage({ params }: Props) {
   // Ensure params is properly awaited
   const { slug, locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("CollectionDetailPage.Breadcrumbs")
   const collection = await getCollection(slug)
   const featuredCollections = await getFeaturedCollections()

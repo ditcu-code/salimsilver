@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import FeaturedCollections from "@/components/blocks/featured-collections"
-import { getAllCollections } from "@/lib/collections"
+import { getCollectionCards } from "@/lib/collections"
 import {
   getCanonicalUrl,
   getSeoAlternates,
@@ -47,8 +47,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CollectionsPage({ params }: Props) {
   const { locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("CollectionsPage.Metadata")
-  const collections = await getAllCollections()
+  const collections = await getCollectionCards()
 
   return (
     <>

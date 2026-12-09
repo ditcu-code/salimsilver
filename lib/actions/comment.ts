@@ -70,7 +70,20 @@ export async function addComment(
     }
   }
 
-  revalidatePath(`/blog/[slug]`, "page") // We'll need to handle the dynamic path correctly or just revalidate the specific path if passed
+  const { data: post, error: postError } = await supabase
+    .from("posts")
+    .select("slug")
+    .eq("id", postId)
+    .maybeSingle()
+
+  if (!postError && post?.slug) {
+    const slug = encodeURIComponent(post.slug)
+    for (const prefix of ["", "/en", "/id", "/nl"]) {
+      revalidatePath(`${prefix}/blog/${slug}`)
+    }
+  } else {
+    revalidatePath("/[locale]/blog/[slug]", "page")
+  }
 
   return {
     success: true,

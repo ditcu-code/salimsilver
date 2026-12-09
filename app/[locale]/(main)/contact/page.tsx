@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, setRequestLocale } from "next-intl/server"
+import { Suspense } from "react"
 
 import {
   constructCanonicalUrl,
@@ -44,7 +45,13 @@ export async function generateMetadata({
   }
 }
 
-export default async function ContactPage() {
+export default async function ContactPage({
+  params
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  const { locale } = await params
+  setRequestLocale(locale)
   const t = await getTranslations("ContactPage.Metadata")
   const tFaq = await getTranslations("ContactPage.FAQs")
 
@@ -109,7 +116,9 @@ export default async function ContactPage() {
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-20">
         <div className="grid gap-12 md:grid-cols-2">
           <ContactInfo />
-          <ContactFormSection />
+          <Suspense>
+            <ContactFormSection />
+          </Suspense>
         </div>
       </section>
 
