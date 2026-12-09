@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Compass, Info } from "lucide-react"
+import { Info } from "lucide-react"
 import {
   KOTAGEDE_POIS,
   WALKING_TRAILS,
@@ -118,10 +118,6 @@ export default function KotagedeGuideClient() {
     >
       {/* Top Header */}
       <div className="sr-only max-w-3xl lg:not-sr-only lg:mb-8">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          <Compass size={14} />
-          <span>{t("Hero.badge")}</span>
-        </div>
         <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
           {t("Hero.title")}
         </h1>

@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Compass, Footprints, MapPin, ArrowRight } from "lucide-react"
+import { Compass, ArrowRight } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
@@ -22,10 +22,6 @@ export default function KotagedeWalkBanner() {
 
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <Footprints size={14} />
-              <span>{t("Hero.badge")}</span>
-            </div>
             <h3 className="font-display text-2xl font-bold text-foreground md:text-3xl">
               {t("Hero.title")}
             </h3>
