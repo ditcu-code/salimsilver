@@ -119,7 +119,9 @@ export default function KotagedeMapInner({
       mapContainerRef.current?.getBoundingClientRect().height ?? 0
     const markerHeight =
       mapContainerRef.current
-        ?.querySelector<HTMLElement>(".maplibregl-marker:has(.ring-4)")
+        ?.querySelector<HTMLElement>(
+          '.maplibregl-marker[data-marker-selected="true"]'
+        )
         ?.getBoundingClientRect().height ?? 44
     const visibleTop = headerOcclusion + MAP_EDGE_CLEARANCE_PX
     const visibleBottom = mapHeight - overlayOcclusion - MAP_EDGE_CLEARANCE_PX
@@ -168,22 +170,6 @@ export default function KotagedeMapInner({
 
     maplibregl.setWorkerUrl("/scripts/maplibre-gl-worker.mjs")
 
-    const map = new maplibregl.Map({
-      container: mapContainerRef.current,
-      style: CARTO_STYLE,
-      center: SALIM_SILVER_LOCATION,
-      zoom: 16.2,
-      minZoom: 14,
-      maxZoom: 19,
-      pitch: 28,
-      attributionControl: false
-    })
-
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      "bottom-right"
-    )
-
     let initialStatus: "loading" | "ready" | "unavailable" = "loading"
     const reportInitialStatus = (status: "ready" | "unavailable") => {
       if (
@@ -195,6 +181,30 @@ export default function KotagedeMapInner({
       initialStatus = status
       onMapStatusChangeRef.current?.(status)
     }
+
+    let map: MapLibreMap
+    try {
+      map = new maplibregl.Map({
+        container: mapContainerRef.current,
+        style: CARTO_STYLE,
+        center: SALIM_SILVER_LOCATION,
+        zoom: 16.2,
+        minZoom: 14,
+        maxZoom: 19,
+        pitch: 28,
+        attributionControl: false
+      })
+
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: true }),
+        "bottom-right"
+      )
+    } catch (error) {
+      console.warn("MapLibre initialization failed:", error)
+      reportInitialStatus("unavailable")
+      return
+    }
+
     const readyTimeout = window.setTimeout(
       () => reportInitialStatus("unavailable"),
       10_000
@@ -266,6 +276,9 @@ export default function KotagedeMapInner({
       const el = document.createElement("div")
       el.className = "cursor-pointer group transition-transform duration-200"
       el.dataset.markerPoiId = poi.id
+      if (isSelected) {
+        el.dataset.markerSelected = "true"
+      }
 
       if (isSalim) {
         // Prominent Salim Silver marker with downward needle tip
