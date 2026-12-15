@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 @source "./app/**/*.{js,ts,jsx,tsx,mdx}", "./components/**/*.{js,ts,jsx,tsx,mdx}",
   "./lib/**/*.{js,ts,jsx,tsx}", "./hooks/**/*.{js,ts,jsx,tsx}";
 
@@ -279,6 +280,21 @@ body {
   main:has([data-kotagede-mobile-guide]) + footer {
     display: none;
   }
+}
+
+/* Preserve intentional blank lines and image spacing inside rich-text blog posts */
+.prose p:empty:not(:last-child)::before {
+  content: "\00a0";
+}
+
+.prose div[data-type="image-wrapper"] {
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+}
+
+.prose div[data-type="image-wrapper"] img {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 /* Force immediate theme changes */
