@@ -780,6 +780,8 @@
       "emailLabel": "E-mailadres",
       "commentPlaceholder": "Schrijf hier je reactie...",
       "commentLabel": "Reactie",
+      "verificationPrompt": "Voltooi de verificatie voordat je je reactie plaatst.",
+      "verificationFailed": "De verificatie is mislukt of niet beschikbaar. Probeer het opnieuw.",
       "submit": "Reactie plaatsen",
       "submitting": "Plaatsen...",
       "success": "Reactie succesvol geplaatst!",

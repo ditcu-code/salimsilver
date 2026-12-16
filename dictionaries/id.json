@@ -781,6 +781,8 @@
       "emailLabel": "Email",
       "commentPlaceholder": "Tulis komentar Anda di sini...",
       "commentLabel": "Komentar",
+      "verificationPrompt": "Selesaikan verifikasi sebelum mengirim komentar.",
+      "verificationFailed": "Verifikasi gagal atau tidak tersedia. Silakan coba lagi.",
       "submit": "Kirim Komentar",
       "submitting": "Mengirim...",
       "success": "Komentar berhasil dikirim!",

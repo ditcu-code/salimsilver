@@ -781,6 +781,8 @@
       "emailLabel": "Email",
       "commentPlaceholder": "Write your comment here...",
       "commentLabel": "Comment",
+      "verificationPrompt": "Complete the verification before posting your comment.",
+      "verificationFailed": "Verification failed or is unavailable. Please try again.",
       "submit": "Post Comment",
       "submitting": "Posting...",
       "success": "Comment posted successfully!",

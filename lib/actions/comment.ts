@@ -1,7 +1,13 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import {
+  extractClientIp,
+  validateTurnstileToken
+} from "@/lib/contact-form-security"
+import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
 import { z } from "zod"
 
 const commentSchema = z.object({
@@ -17,6 +23,8 @@ const commentSchema = z.object({
 export type CommentFormState = {
   success?: boolean
   message?: string
+  verificationFailed?: boolean
+  resetTurnstile?: boolean
   errors?: {
     content?: string[]
     guestName?: string[]
@@ -28,8 +36,6 @@ export async function addComment(
   prevState: CommentFormState,
   formData: FormData
 ): Promise<CommentFormState> {
-  const supabase = await createClient()
-
   const validatedFields = commentSchema.safeParse({
     postId: formData.get("postId"),
     content: formData.get("content"),
@@ -44,6 +50,37 @@ export async function addComment(
       message: "Please fix the errors below."
     }
   }
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+      !process.env.TURNSTILE_SECRET_KEY)
+  ) {
+    return { success: false, verificationFailed: true, resetTurnstile: true }
+  }
+
+  const clientIp = extractClientIp(await headers())
+  const verification = await validateTurnstileToken(
+    formData.get("cf-turnstile-response"),
+    clientIp
+  )
+  if (!verification.success) {
+    return { success: false, verificationFailed: true, resetTurnstile: true }
+  }
+
+  const supabase = await createClient()
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!supabaseUrl || !serviceRoleKey) {
+    return {
+      success: false,
+      message: "Failed to add comment. Please try again.",
+      resetTurnstile: true
+    }
+  }
+  const serviceClient = createServiceClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
 
   const { postId, content, guestName, guestEmail } = validatedFields.data
 
@@ -60,13 +97,16 @@ export async function addComment(
     guest_email: user ? user.email : guestEmail || null
   }
 
-  const { error } = await supabase.from("blog_comments").insert(commentData)
+  const { error } = await serviceClient
+    .from("blog_comments")
+    .insert(commentData)
 
   if (error) {
     console.error("Error adding comment:", error)
     return {
       success: false,
-      message: "Failed to add comment. Please try again."
+      message: "Failed to add comment. Please try again.",
+      resetTurnstile: true
     }
   }
 
@@ -87,7 +127,8 @@ export async function addComment(
 
   return {
     success: true,
-    message: "Comment added successfully!"
+    message: "Comment added successfully!",
+    resetTurnstile: true
   }
 }
 

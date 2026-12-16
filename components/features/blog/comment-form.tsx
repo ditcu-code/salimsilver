@@ -1,11 +1,12 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { TurnstileWidget } from "@/components/features/turnstile-widget"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { addComment, CommentFormState } from "@/lib/actions/comment"
 import { useTranslations } from "next-intl"
-import { useActionState, useEffect, useRef } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 interface CommentFormProps {
@@ -20,6 +21,9 @@ const initialState: CommentFormState = {
 
 export function CommentForm({ postId, userJson }: CommentFormProps) {
   const t = useTranslations("Blog.Comments")
+  const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [state, formAction, isPending] = useActionState(
     addComment,
     initialState
@@ -33,14 +37,25 @@ export function CommentForm({ postId, userJson }: CommentFormProps) {
     if (state.success) {
       toast.success(state.message)
       formRef.current?.reset()
+    } else if (state.verificationFailed) {
+      toast.error(t("verificationFailed"))
     } else if (state.message) {
       toast.error(state.message)
     }
-  }, [state])
+    if (state.resetTurnstile) {
+      setTurnstileToken("")
+      setTurnstileResetKey((current) => current + 1)
+    }
+  }, [state, t])
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
       <input type="hidden" name="postId" value={postId} />
+      <input
+        type="hidden"
+        name="cf-turnstile-response"
+        value={turnstileToken}
+      />
 
       {!user && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -86,8 +101,25 @@ export function CommentForm({ postId, userJson }: CommentFormProps) {
         )}
       </div>
 
+      {turnstileEnabled && (
+        <div className="space-y-2">
+          <TurnstileWidget
+            onTokenChange={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
+          {!turnstileToken && (
+            <p className="text-muted-foreground text-xs">
+              {t("verificationPrompt")}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="flex justify-end">
-        <Button type="submit" disabled={isPending}>
+        <Button
+          type="submit"
+          disabled={isPending || (turnstileEnabled && !turnstileToken)}
+        >
           {isPending ? t("submitting") : t("submit")}
         </Button>
       </div>
