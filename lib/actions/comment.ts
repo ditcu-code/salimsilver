@@ -10,13 +10,28 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { z } from "zod"
 
+const DISALLOWED_COMMENT_PATTERN = /(?:<[^>]+>|https?:\/\/|www\.)/i
+
 const commentSchema = z.object({
   postId: z.string().uuid(),
   content: z
     .string()
+    .trim()
     .min(1, "Comment cannot be empty")
-    .max(1000, "Comment is too long"),
-  guestName: z.string().optional(),
+    .max(1000, "Comment is too long")
+    .refine(
+      (value) => !DISALLOWED_COMMENT_PATTERN.test(value),
+      "Links and HTML tags are not allowed in comments"
+    ),
+  guestName: z
+    .string()
+    .trim()
+    .max(100, "Name is too long")
+    .refine(
+      (value) => !DISALLOWED_COMMENT_PATTERN.test(value),
+      "Links and HTML tags are not allowed in names"
+    )
+    .optional(),
   guestEmail: z.string().email("Invalid email").optional().or(z.literal(""))
 })
 
