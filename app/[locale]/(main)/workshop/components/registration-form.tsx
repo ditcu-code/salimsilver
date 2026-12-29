@@ -66,6 +66,7 @@ export function RegistrationForm() {
   const t = useTranslations("WorkshopPage.Registration")
   const locale = useLocale()
   const [isPending, startTransition] = React.useTransition()
+  const [honeypot, setHoneypot] = React.useState("")
 
   // Schema with localization
   const formSchema = z.object({
@@ -160,10 +161,27 @@ ${t("WhatsApp.closing")}`
         lead_type: "workshop_booking"
       })
 
-      // Redirect
+      // Save inquiry into Pinten (finance.workshop_bookings as PENDING) without blocking WhatsApp popup
+      const bookingDateIso = format(values.date, "yyyy-MM-dd")
+      void fetch("/api/workshop/booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          name: values.name,
+          date: bookingDateIso,
+          session: values.session,
+          participantCount: count,
+          locale: locale === "id" ? "id" : "en",
+          website: honeypot
+        })
+      }).catch(() => undefined)
+
+      // Redirect synchronously on user gesture so mobile Safari/Chrome allow the popup
       window.open(waUrl, "_blank")
       toast.success(t("toast"))
       form.reset()
+      setHoneypot("")
     })
   }
 
@@ -175,6 +193,16 @@ ${t("WhatsApp.closing")}`
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
+          <input
+            type="text"
+            name="website"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+          />
           <FormField
             control={form.control}
             name="name"
