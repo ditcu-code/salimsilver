@@ -152,7 +152,7 @@ export async function getComments(postId: string) {
 
   const { data, error } = await supabase
     .from("blog_comments")
-    .select("*, user:users(*)")
+    .select("*, user:public_authors(id, full_name, avatar_url)")
     .eq("post_id", postId)
     .eq("is_approved", true)
     .order("created_at", { ascending: true })

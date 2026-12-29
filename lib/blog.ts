@@ -94,7 +94,7 @@ async function fetchPostBySlug(
 
   const { data, error } = await supabase
     .from("posts")
-    .select("*, author:users(*)")
+    .select("*, author:public_authors(id, full_name, avatar_url)")
     .eq("slug", slug)
     .single()
 

@@ -128,7 +128,7 @@ export interface Post {
   featured?: boolean
   /** Number of views */
   views?: number
-  author?: User
+  author?: PublicAuthor
 
   // Translation fields
   title_en?: string
@@ -136,6 +136,12 @@ export interface Post {
   content_en?: string
   meta_title_en?: string
   meta_description_en?: string
+}
+
+export interface PublicAuthor {
+  id: string
+  full_name: string
+  avatar_url?: string | null
 }
 
 export interface User {
@@ -158,7 +164,7 @@ export interface BlogComment {
   is_approved: boolean
   created_at: string
   updated_at: string
-  user?: User
+  user?: PublicAuthor
 }
 
 export interface SilverPriceSummary {
