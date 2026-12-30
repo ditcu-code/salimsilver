@@ -5,6 +5,9 @@ import { cache } from "react"
 
 export const revalidate = 86400
 
+const PUBLIC_JEWELRY_COLUMNS =
+  "id, collection_id, slug, title, description, material, material_purity, weight_grams, crafting_time_hours, production_year, status, variants, created_at, updated_at, class_id, showcase, category, price, sku_code, purity_per_mille"
+
 // --- Data Fetching Functions ---
 
 async function fetchAllCollections(strict: boolean): Promise<Collection[]> {
@@ -52,7 +55,7 @@ async function fetchAllCollections(strict: boolean): Promise<Collection[]> {
   // Fetch jewelry
   const { data: allJewelry, error: jewelryError } = await supabase
     .from("jewelry")
-    .select("*")
+    .select(PUBLIC_JEWELRY_COLUMNS)
     .in("collection_id", collectionIds)
     .eq("status", "available")
     .order("created_at", { ascending: false })
@@ -111,8 +114,7 @@ async function fetchAllCollections(strict: boolean): Promise<Collection[]> {
             displayOrder: img.display_order,
             createdBy: img.created_by
           })),
-          coverImage: cover,
-          createdBy: item.created_by
+          coverImage: cover
         }
       })
 
@@ -277,7 +279,7 @@ async function fetchCollection(
   // Fetch jewelry items
   const { data: jewelryItems, error: jewelryError } = await supabase
     .from("jewelry")
-    .select("*")
+    .select(PUBLIC_JEWELRY_COLUMNS)
     .eq("collection_id", collection.id)
     .eq("status", "available")
     .order("created_at", { ascending: false })
@@ -333,8 +335,7 @@ async function fetchCollection(
           displayOrder: img.display_order,
           createdBy: img.created_by
         })),
-        coverImage: itemCover,
-        createdBy: item.created_by
+        coverImage: itemCover
       }
     })
   }
@@ -372,7 +373,7 @@ async function fetchJewelryBySlug(
   const supabase = await createClient()
   const { data: item, error } = await supabase
     .from("jewelry")
-    .select("*, collections(slug)")
+    .select(`${PUBLIC_JEWELRY_COLUMNS}, collections(slug)`)
     .eq("slug", slug)
     .eq("status", "available")
     .single()
@@ -417,8 +418,9 @@ async function fetchJewelryBySlug(
     variants: item.variants,
     images: itemImages,
     coverImage: cover,
-    collectionSlug: item.collections?.slug,
-    createdBy: item.created_by
+    collectionSlug: Array.isArray(item.collections)
+      ? item.collections[0]?.slug
+      : (item.collections as { slug?: string } | null)?.slug
   }
 }
 
